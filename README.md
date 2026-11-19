@@ -68,7 +68,10 @@ npm run build
 
 ### Production
 
+Build first, and rebuild after changing the source:
+
 ```bash
+npm run build
 npm start
 ```
 

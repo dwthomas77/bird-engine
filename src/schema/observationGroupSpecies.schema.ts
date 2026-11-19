@@ -29,7 +29,7 @@ const ObservationGroupSpeciesRequestSchema = {
     },
     "excluded": { type: "boolean" },
   },
-  "required": ["observationGroupId", "speciesId"],
+  "required": ["speciesId"],
   "additionalProperties": false
 } as const;
 

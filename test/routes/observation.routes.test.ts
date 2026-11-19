@@ -70,7 +70,7 @@ describe("Observation routes", () => {
         const problemDetails = errorToProblemDetails(error);
         return reply.status(problemDetails.status).send(problemDetails);
       }
-      if (error.code === "FST_ERR_VALIDATION") {
+      if (error instanceof Error && "code" in error && error.code === "FST_ERR_VALIDATION") {
         return reply.status(400).send({ error: "Bad Request" });
       }
       return reply.status(500).send({ error: "Internal Server Error" });

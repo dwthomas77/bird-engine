@@ -5,6 +5,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../../src/app.js";
 import { NotFoundError } from "../../src/errors.js";
 import { schemaRef } from "../../src/schema/ids.js";
+import { ObservationGroupFamilyRequestSchema } from "../../src/schema/observationGroupFamily.schema.js";
+import { ObservationGroupGenusRequestSchema } from "../../src/schema/observationGroupGenus.schema.js";
+import { ObservationGroupSpeciesRequestSchema } from "../../src/schema/observationGroupSpecies.schema.js";
 
 describe("Observation group membership", () => {
   let tempDir: string;
@@ -44,9 +47,15 @@ describe("Observation group membership", () => {
       ),
     ]);
     app = await buildApp({ dataFilePath: tempDir });
+    app.addSchema(ObservationGroupFamilyRequestSchema);
+    app.addSchema(ObservationGroupGenusRequestSchema);
+    app.addSchema(ObservationGroupSpeciesRequestSchema);
     for (const kind of ["family", "genus", "species"]) {
       app.post(`/test-${kind}`, {
-        schema: { body: { $ref: schemaRef(`observation-group-${kind}`) } },
+        schema: { body: { $ref: schemaRef(`observationGroup/${kind}`) } },
+      }, async (request) => request.body);
+      app.post(`/test-${kind}-request`, {
+        schema: { body: { $ref: schemaRef(`observationGroup/${kind}/request`) } },
       }, async (request) => request.body);
     }
     await app.ready();
@@ -126,6 +135,18 @@ describe("Observation group membership", () => {
       expect((await app.inject({
         method: "POST", url: `/test-${kind}`, payload: { ...payload, excluded: {} },
       })).statusCode).toBe(400);
+    }
+  });
+
+  it("validates relationship requests without requiring a group ID", async () => {
+    for (const [kind, id] of [
+      ["family", { familyId: "f1" }],
+      ["genus", { genusId: "g1" }],
+      ["species", { speciesId: "s1" }],
+    ] as const) {
+      const url = `/test-${kind}-request`;
+      expect((await app.inject({ method: "POST", url, payload: id })).statusCode).toBe(200);
+      expect((await app.inject({ method: "POST", url, payload: {} })).statusCode).toBe(400);
     }
   });
 

@@ -1,7 +1,7 @@
 import { schemaId } from "./ids.js";
 
 const ObservationGroupGenusSchema = {
-  $id: schemaId("observation-group-genus"),
+  $id: schemaId("observationGroup/genus"),
   title: "Observation Group - Genus",
   description: "A relationship between an Observation Group and a Genus",
   type: "object",
