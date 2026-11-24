@@ -44,22 +44,22 @@ describe("ObservationGroupFamilyService", () => {
   });
 
   it("persists unique family relationships and removes only the requested pair", async () => {
-    const service = app.services.observationGroupFamily;
+    const service = app.services.observationGroup;
     const relationship = { observationGroupId: "group-1", familyId: "anatidae" };
     const other = { observationGroupId: "group-2", familyId: "anatidae" };
 
-    await expect(service.addRelationshipService(relationship)).resolves.toEqual(
+    await expect(service.addFamilyRelationshipService(relationship)).resolves.toEqual(
       relationship,
     );
-    await service.addRelationshipService(relationship);
-    expect(await service.getRelationshipsService()).toEqual([other, relationship]);
+    await service.addFamilyRelationshipService(relationship);
+    expect(await service.getFamilyRelationshipsService()).toEqual([other, relationship]);
     expect(JSON.parse(await readFile(
       path.join(tempDir, "observationGroupFamily.data.json"),
       "utf-8",
     ))).toEqual([other, relationship]);
 
-    await service.removeRelationshipService("group-1", "anatidae");
-    expect(await service.getRelationshipsService()).toEqual([other]);
+    await service.removeFamilyRelationshipService("group-1", "anatidae");
+    expect(await service.getFamilyRelationshipsService()).toEqual([other]);
     expect(JSON.parse(await readFile(
       path.join(tempDir, "observationGroupFamily.data.json"),
       "utf-8",
@@ -67,19 +67,19 @@ describe("ObservationGroupFamilyService", () => {
   });
 
   it("rejects unknown groups, unknown families, and IDs of other taxonomy ranks", async () => {
-    const service = app.services.observationGroupFamily;
+    const service = app.services.observationGroup;
 
     for (const relationship of [
       { observationGroupId: "missing", familyId: "anatidae" },
       { observationGroupId: "group-1", familyId: "missing" },
       { observationGroupId: "group-1", familyId: "anas" },
     ]) {
-      await expect(service.addRelationshipService(relationship)).rejects.toBeInstanceOf(
+      await expect(service.addFamilyRelationshipService(relationship)).rejects.toBeInstanceOf(
         ValidationError,
       );
     }
 
-    expect(await service.getRelationshipsService()).toEqual([
+    expect(await service.getFamilyRelationshipsService()).toEqual([
       { observationGroupId: "group-2", familyId: "anatidae" },
     ]);
   });

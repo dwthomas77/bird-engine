@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { NotFoundError } from "../errors.js";
+import { NotFoundError, ValidationError } from "../errors.js";
 import type { ObservationGroupRepository } from "../repositories/observationGroup.repository.js";
 import type {
   ObservationGroup,
@@ -8,10 +8,15 @@ import type {
   ObservationGroupFamily,
   ObservationGroupGenus,
   ObservationGroupSpecies,
+  ObservationGroupFamilyRequest,
+  ObservationGroupGenusRequest,
+  ObservationGroupSpeciesRequest,
 } from "../types.js";
 import type { ObservationGroupFamilyRepository } from "../repositories/observationGroupFamily.repository.js";
 import type { ObservationGroupGenusRepository } from "../repositories/observationGroupGenus.repository.js";
 import type { ObservationGroupSpeciesRepository } from "../repositories/observationGroupSpecies.repository.js";
+import type { TaxonRepository } from "../repositories/taxon.repository.js";
+import type { SpeciesRepository } from "../repositories/species.repository.js";
 
 export interface ObservationGroupService {
   getObservationGroupsService(): Promise<ObservationGroup[]>;
@@ -30,6 +35,18 @@ export interface ObservationGroupService {
     observationGroupId: string,
   ): Promise<ObservationGroupSummary>;
   getAllObservationGroupSummariesService(): Promise<ObservationGroupSummary[]>;
+  getFamilyRelationshipsService(): Promise<ObservationGroupFamily[]>;
+  getGenusRelationshipsService(): Promise<ObservationGroupGenus[]>;
+  getSpeciesRelationshipsService(): Promise<ObservationGroupSpecies[]>;
+  addFamilyRelationshipService(relationship: ObservationGroupFamily): Promise<ObservationGroupFamily>;
+  addGenusRelationshipService(relationship: ObservationGroupGenus): Promise<ObservationGroupGenus>;
+  addSpeciesRelationshipService(relationship: ObservationGroupSpecies): Promise<ObservationGroupSpecies>;
+  removeFamilyRelationshipService(observationGroupId: string, familyId: string): Promise<void>;
+  removeGenusRelationshipService(observationGroupId: string, genusId: string): Promise<void>;
+  removeSpeciesRelationshipService(observationGroupId: string, speciesId: string): Promise<void>;
+  synchronizeFamilyRelationshipsService(observationGroupId: string, rules: (string | ObservationGroupFamilyRequest)[]): Promise<void>;
+  synchronizeGenusRelationshipsService(observationGroupId: string, rules: (string | ObservationGroupGenusRequest)[]): Promise<void>;
+  synchronizeSpeciesRelationshipsService(observationGroupId: string, rules: (string | ObservationGroupSpeciesRequest)[]): Promise<void>;
 }
 
 export function observationGroupServiceFactory({
@@ -37,11 +54,15 @@ export function observationGroupServiceFactory({
   observationGroupFamilyRepository,
   observationGroupGenusRepository,
   observationGroupSpeciesRepository,
+  taxonRepository,
+  speciesRepository,
 }: {
   observationGroupRepository: ObservationGroupRepository;
   observationGroupFamilyRepository: ObservationGroupFamilyRepository;
   observationGroupGenusRepository: ObservationGroupGenusRepository;
   observationGroupSpeciesRepository: ObservationGroupSpeciesRepository;
+  taxonRepository: TaxonRepository;
+  speciesRepository: SpeciesRepository;
 }): ObservationGroupService {
   async function getObservationGroupsService() {
     return observationGroupRepository.getObservationGroups();
@@ -80,9 +101,96 @@ export function observationGroupServiceFactory({
 
   async function removeObservationGroupService(observationGroupId: string) {
     await getObservationGroupByIdService(observationGroupId);
+    await observationGroupFamilyRepository.synchronizeRelationships(observationGroupId, []);
+    await observationGroupGenusRepository.synchronizeRelationships(observationGroupId, []);
+    await observationGroupSpeciesRepository.synchronizeRelationships(observationGroupId, []);
     await observationGroupRepository.deleteObservationGroupFromRepository(
       observationGroupId,
     );
+  }
+
+  async function validateRelationshipGroup(observationGroupId: string) {
+    if (!await observationGroupRepository.getObservationGroupById(observationGroupId)) {
+      throw new ValidationError(
+        `Observation group not found for ID: ${observationGroupId}`,
+        { observationGroupId: `Observation group not found for ID: ${observationGroupId}` },
+      );
+    }
+  }
+
+  async function validateFamily(familyId: string) {
+    if (!(await taxonRepository.getFamilies()).some((family) => family.taxonId === familyId)) {
+      throw new ValidationError(`Family not found for ID: ${familyId}`, {
+        familyId: `Family not found for ID: ${familyId}`,
+      });
+    }
+  }
+
+  async function validateGenus(genusId: string) {
+    if (!await taxonRepository.getGenusById(genusId)) {
+      throw new ValidationError(`Genus not found for ID: ${genusId}`, {
+        genusId: `Genus not found for ID: ${genusId}`,
+      });
+    }
+  }
+
+  async function validateSpecies(speciesId: string) {
+    if (!await speciesRepository.getSpeciesById(speciesId)) {
+      throw new ValidationError(`Species not found for ID: ${speciesId}`, {
+        speciesId: `Species not found for ID: ${speciesId}`,
+      });
+    }
+  }
+
+  async function addFamilyRelationshipService(relationship: ObservationGroupFamily) {
+    await validateRelationshipGroup(relationship.observationGroupId);
+    await validateFamily(relationship.familyId);
+    await observationGroupFamilyRepository.addRelationship(
+      relationship.observationGroupId, relationship.familyId, relationship.excluded,
+    );
+    return relationship;
+  }
+
+  async function addGenusRelationshipService(relationship: ObservationGroupGenus) {
+    await validateRelationshipGroup(relationship.observationGroupId);
+    await validateGenus(relationship.genusId);
+    await observationGroupGenusRepository.addRelationship(
+      relationship.observationGroupId, relationship.genusId, relationship.excluded,
+    );
+    return relationship;
+  }
+
+  async function addSpeciesRelationshipService(relationship: ObservationGroupSpecies) {
+    await validateRelationshipGroup(relationship.observationGroupId);
+    await validateSpecies(relationship.speciesId);
+    await observationGroupSpeciesRepository.addRelationship(
+      relationship.observationGroupId, relationship.speciesId, relationship.excluded,
+    );
+    return relationship;
+  }
+
+  async function synchronizeFamilyRelationshipsService(
+    observationGroupId: string, rules: (string | ObservationGroupFamilyRequest)[],
+  ) {
+    await validateRelationshipGroup(observationGroupId);
+    for (const rule of rules) await validateFamily(typeof rule === "string" ? rule : rule.familyId);
+    await observationGroupFamilyRepository.synchronizeRelationships(observationGroupId, rules);
+  }
+
+  async function synchronizeGenusRelationshipsService(
+    observationGroupId: string, rules: (string | ObservationGroupGenusRequest)[],
+  ) {
+    await validateRelationshipGroup(observationGroupId);
+    for (const rule of rules) await validateGenus(typeof rule === "string" ? rule : rule.genusId);
+    await observationGroupGenusRepository.synchronizeRelationships(observationGroupId, rules);
+  }
+
+  async function synchronizeSpeciesRelationshipsService(
+    observationGroupId: string, rules: (string | ObservationGroupSpeciesRequest)[],
+  ) {
+    await validateRelationshipGroup(observationGroupId);
+    for (const rule of rules) await validateSpecies(typeof rule === "string" ? rule : rule.speciesId);
+    await observationGroupSpeciesRepository.synchronizeRelationships(observationGroupId, rules);
   }
 
   async function enrichObservationGroupWithSummary(
@@ -151,5 +259,17 @@ export function observationGroupServiceFactory({
     removeObservationGroupService,
     getObservationGroupSummaryByIdService,
     getAllObservationGroupSummariesService,
+    getFamilyRelationshipsService: observationGroupFamilyRepository.getRelationships,
+    getGenusRelationshipsService: observationGroupGenusRepository.getRelationships,
+    getSpeciesRelationshipsService: observationGroupSpeciesRepository.getRelationships,
+    addFamilyRelationshipService,
+    addGenusRelationshipService,
+    addSpeciesRelationshipService,
+    removeFamilyRelationshipService: observationGroupFamilyRepository.removeRelationship,
+    removeGenusRelationshipService: observationGroupGenusRepository.removeRelationship,
+    removeSpeciesRelationshipService: observationGroupSpeciesRepository.removeRelationship,
+    synchronizeFamilyRelationshipsService,
+    synchronizeGenusRelationshipsService,
+    synchronizeSpeciesRelationshipsService,
   };
 }

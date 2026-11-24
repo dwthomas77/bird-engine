@@ -1,11 +1,12 @@
 import fs from "node:fs/promises";
 import { InternalServerError } from "../errors.js";
-import type { ObservationGroupFamily } from "../types.js";
+import type { ObservationGroupFamily, ObservationGroupFamilyRequest } from "../types.js";
 
 export interface ObservationGroupFamilyRepository {
   getRelationships(): Promise<ObservationGroupFamily[]>;
   addRelationship(observationGroupId: string, familyId: string, excluded?: boolean): Promise<void>;
   removeRelationship(observationGroupId: string, familyId: string): Promise<void>;
+  synchronizeRelationships(observationGroupId: string, rules: (string | ObservationGroupFamilyRequest)[]): Promise<void>;
 }
 
 export function observationGroupFamilyRepositoryFactory({
@@ -92,5 +93,35 @@ export function observationGroupFamilyRepositoryFactory({
     }
   }
 
-  return { getRelationships, addRelationship, removeRelationship };
+  async function synchronizeRelationships(
+    observationGroupId: string,
+    rules: (string | ObservationGroupFamilyRequest)[],
+  ): Promise<void> {
+    try {
+      const relationships = await getRelationships();
+      const retainedRelationships = relationships.filter(
+        (relationship) => relationship.observationGroupId !== observationGroupId,
+      );
+      const uniqueRules = new Map(
+        rules.map((rule) => {
+          const normalized = typeof rule === "string" ? { familyId: rule } : rule;
+          return [normalized.familyId, normalized] as const;
+        }),
+      );
+      const replacementRelationships = [...uniqueRules.values()].map((rule) => ({
+        ...rule,
+        observationGroupId,
+      }));
+      await writeRelationships([
+        ...retainedRelationships,
+        ...replacementRelationships,
+      ]);
+    } catch (error) {
+      throw new InternalServerError(
+        `Failed to replace families for observation group ${observationGroupId}: ${message(error)}`,
+      );
+    }
+  }
+
+  return { getRelationships, addRelationship, removeRelationship, synchronizeRelationships };
 }

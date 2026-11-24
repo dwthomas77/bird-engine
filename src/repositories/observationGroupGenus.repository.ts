@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
 import { InternalServerError } from "../errors.js";
-import type { ObservationGroupGenus } from "../types.js";
+import type { ObservationGroupGenus, ObservationGroupGenusRequest } from "../types.js";
 
 export interface ObservationGroupGenusRepository {
   getRelationships(): Promise<ObservationGroupGenus[]>;
@@ -12,6 +12,10 @@ export interface ObservationGroupGenusRepository {
   removeRelationship(
     observationGroupId: string,
     genusId: string,
+  ): Promise<void>;
+  synchronizeRelationships(
+    observationGroupId: string,
+    rules: (string | ObservationGroupGenusRequest)[],
   ): Promise<void>;
 }
 
@@ -103,9 +107,40 @@ export function observationGroupGenusRepositoryFactory({
     }
   }
 
+  async function synchronizeRelationships(
+    observationGroupId: string,
+    rules: (string | ObservationGroupGenusRequest)[],
+  ): Promise<void> {
+    try {
+      const relationships = await getRelationships();
+      const retainedRelationships = relationships.filter(
+        (relationship) => relationship.observationGroupId !== observationGroupId,
+      );
+      const uniqueRules = new Map(
+        rules.map((rule) => {
+          const normalized = typeof rule === "string" ? { genusId: rule } : rule;
+          return [normalized.genusId, normalized] as const;
+        }),
+      );
+      const replacementRelationships = [...uniqueRules.values()].map((rule) => ({
+        ...rule,
+        observationGroupId,
+      }));
+      await writeRelationships([
+        ...retainedRelationships,
+        ...replacementRelationships,
+      ]);
+    } catch (error) {
+      throw new InternalServerError(
+        `Failed to replace genera for observation group ${observationGroupId}: ${message(error)}`,
+      );
+    }
+  }
+
   return {
     getRelationships,
     addRelationship,
     removeRelationship,
+    synchronizeRelationships,
   };
 }

@@ -9,7 +9,7 @@ import { JournalSchema, JournalRequestSchema, JournalSummarySchema } from './sch
 import { ObservationGroupSchema, ObservationGroupRequestSchema, ObservationGroupSummarySchema } from './schema/observationGroup.schema.js';
 import { ObservationGroupFamilySchema, ObservationGroupFamilyRequestSchema } from './schema/observationGroupFamily.schema.js';
 import { ObservationGroupGenusSchema, ObservationGroupGenusRequestSchema } from './schema/observationGroupGenus.schema.js';
-import { ObservationGroupSpeciesSchema } from './schema/observationGroupSpecies.schema.js';
+import { ObservationGroupSpeciesSchema, ObservationGroupSpeciesRequestSchema } from './schema/observationGroupSpecies.schema.js';
 import { LocationSchema } from './schema/location.schema.js';
 import ServerErrorResponseSchema from './schema/server.errorResponse.schema.js';
 
@@ -40,6 +40,7 @@ export type ObservationGroupFamilyRequest = FromSchema<typeof ObservationGroupFa
 export type ObservationGroupGenus = FromSchema<typeof ObservationGroupGenusSchema>;
 export type ObservationGroupGenusRequest = FromSchema<typeof ObservationGroupGenusRequestSchema>;
 export type ObservationGroupSpecies = FromSchema<typeof ObservationGroupSpeciesSchema>;
+export type ObservationGroupSpeciesRequest = FromSchema<typeof ObservationGroupSpeciesRequestSchema>;
 export type Journal = FromSchema<typeof JournalSchema>;
 export type JournalRequest = FromSchema<typeof JournalRequestSchema>;
 export type JournalSummary = FromSchema<typeof JournalSummarySchema>;

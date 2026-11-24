@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
 import { InternalServerError } from "../errors.js";
-import type { ObservationGroupSpecies } from "../types.js";
+import type { ObservationGroupSpecies, ObservationGroupSpeciesRequest } from "../types.js";
 
 export interface ObservationGroupSpeciesRepository {
   getRelationships(): Promise<ObservationGroupSpecies[]>;
@@ -15,7 +15,7 @@ export interface ObservationGroupSpeciesRepository {
   ): Promise<void>;
   synchronizeRelationships(
     observationGroupId: string,
-    speciesIds: string[],
+    rules: (string | ObservationGroupSpeciesRequest)[],
   ): Promise<void>;
 }
 
@@ -109,16 +109,22 @@ export function observationGroupSpeciesRepositoryFactory({
 
   async function synchronizeRelationships(
 		observationGroupId: string,
-		speciesIds: string[],
+		rules: (string | ObservationGroupSpeciesRequest)[],
 	): Promise<void> {
 		try {
 			const relationships = await getRelationships();
 			const retainedRelationships = relationships.filter(
 				(relationship) => relationship.observationGroupId !== observationGroupId,
 			);
-			const replacementRelationships = [...new Set(speciesIds)].map((speciesId) => ({
+			const uniqueRules = new Map(
+				rules.map((rule) => {
+					const normalized = typeof rule === "string" ? { speciesId: rule } : rule;
+					return [normalized.speciesId, normalized] as const;
+				}),
+			);
+			const replacementRelationships = [...uniqueRules.values()].map((rule) => ({
+				...rule,
 				observationGroupId,
-				speciesId,
 			}));
 			await writeRelationships([
 				...retainedRelationships,

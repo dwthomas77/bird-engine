@@ -30,18 +30,6 @@ import {
   ObservationGroupService,
 } from "./services/observationGroup.service.js";
 import {
-  observationGroupSpeciesServiceFactory,
-  ObservationGroupSpeciesService,
-} from "./services/observationGroupSpecies.service.js";
-import {
-  observationGroupGenusServiceFactory,
-  ObservationGroupGenusService,
-} from "./services/observationGroupGenus.service.js";
-import {
-  observationGroupFamilyServiceFactory,
-  ObservationGroupFamilyService,
-} from "./services/observationGroupFamily.service.js";
-import {
   observationGroupMembershipServiceFactory,
   ObservationGroupMembershipService,
 } from "./services/observationGroupMembership.service.js";
@@ -156,9 +144,6 @@ declare module "fastify" {
       observation: ObservationService;
       journal: JournalService;
       observationGroup: ObservationGroupService;
-      observationGroupSpecies: ObservationGroupSpeciesService;
-      observationGroupGenus: ObservationGroupGenusService;
-      observationGroupFamily: ObservationGroupFamilyService;
       observationGroupMembership: ObservationGroupMembershipService;
     };
   }
@@ -303,20 +288,7 @@ export async function buildApp(options: appOptions = {}) {
       observationGroupFamilyRepository: repositories.observationGroupFamily,
       observationGroupGenusRepository: repositories.observationGroupGenus,
       observationGroupSpeciesRepository: repositories.observationGroupSpecies,
-    }),
-    observationGroupSpecies: observationGroupSpeciesServiceFactory({
-      observationGroupSpeciesRepository: repositories.observationGroupSpecies,
-      observationGroupRepository: repositories.observationGroup,
       speciesRepository: repositories.species,
-    }),
-    observationGroupGenus: observationGroupGenusServiceFactory({
-      observationGroupGenusRepository: repositories.observationGroupGenus,
-      observationGroupRepository: repositories.observationGroup,
-      taxonRepository: repositories.taxon,
-    }),
-    observationGroupFamily: observationGroupFamilyServiceFactory({
-      observationGroupFamilyRepository: repositories.observationGroupFamily,
-      observationGroupRepository: repositories.observationGroup,
       taxonRepository: repositories.taxon,
     }),
     observationGroupMembership: observationGroupMembershipServiceFactory({

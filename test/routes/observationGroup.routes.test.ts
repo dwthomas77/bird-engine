@@ -21,6 +21,9 @@ describe("ObservationGroup routes", () => {
   beforeEach(async () => {
     testDir = await fs.mkdtemp(path.join(tmpdir(), "bird-engine-obsgroup-"));
     await fs.writeFile(path.join(testDir, "observationGroups.data.json"), "[]");
+    await Promise.all(["Family", "Genus", "Species"].map((kind) =>
+      fs.writeFile(path.join(testDir, `observationGroup${kind}.data.json`), "[]"),
+    ));
     app = await buildApp({ dataFilePath: testDir });
   });
 

@@ -120,8 +120,18 @@ not members. Rules apply only to the specified group; `parentId` does not
 inherit membership rules. Relationship management and membership resolution are
 service operations and do not have API routes.
 
-The species repository's `synchronizeRelationships` replaces all species rules
-for one group with inclusive rules for the supplied species IDs.
+The observation group service manages family, genus, and species relationships.
+Its `synchronizeFamilyRelationshipsService`, `synchronizeGenusRelationshipsService`,
+and `synchronizeSpeciesRelationshipsService` replace all rules of the given type
+for one group after validating the group and every referenced ID. Each accepts
+IDs (inclusive rules) or objects containing the appropriate ID and optional
+`excluded` boolean. Duplicate IDs use the last supplied rule; an empty list
+clears that type of rule. Other groups are unaffected.
+
+Deleting a group clears its relationship rules before deleting the group. JSON
+files do not support transactions across these writes: if cleanup fails, the
+group remains, but some rules may already have been removed. The error is
+reported and deletion can be retried.
 
 ## Habitat
 

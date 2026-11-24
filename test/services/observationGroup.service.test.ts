@@ -3,6 +3,8 @@ import { observationGroupServiceFactory } from "../../src/services/observationGr
 import type { ObservationGroupRepository } from "../../src/repositories/observationGroup.repository.js";
 import type { ObservationGroup } from "../../src/types.js";
 import { NotFoundError } from "../../src/errors.js";
+import { taxonRepositoryFactory } from "../../src/repositories/taxon.repository.js";
+import { speciesRepositoryFactory } from "../../src/repositories/species.repository.js";
 
 function fakeRepository(): ObservationGroupRepository {
   let items: ObservationGroup[] = [];
@@ -32,15 +34,19 @@ describe("ObservationGroupService", () => {
   beforeEach(() => {
     service = observationGroupServiceFactory({
       observationGroupRepository: fakeRepository(),
+      taxonRepository: taxonRepositoryFactory({ dataDir: "." }),
+      speciesRepository: speciesRepositoryFactory({ dataDir: "." }),
       observationGroupFamilyRepository: {
         getRelationships: vi.fn().mockResolvedValue([]),
         addRelationship: vi.fn(),
         removeRelationship: vi.fn(),
+        synchronizeRelationships: vi.fn(),
       },
       observationGroupGenusRepository: {
         getRelationships: vi.fn().mockResolvedValue([]),
         addRelationship: vi.fn(),
         removeRelationship: vi.fn(),
+        synchronizeRelationships: vi.fn(),
       },
       observationGroupSpeciesRepository: {
         getRelationships: vi.fn().mockResolvedValue([]),

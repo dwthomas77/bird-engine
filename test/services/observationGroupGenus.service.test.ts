@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { ValidationError } from "../../src/errors.js";
-import { observationGroupGenusServiceFactory } from "../../src/services/observationGroupGenus.service.js";
+import { observationGroupServiceFactory } from "../../src/services/observationGroup.service.js";
+import { observationGroupFamilyRepositoryFactory } from "../../src/repositories/observationGroupFamily.repository.js";
+import { observationGroupSpeciesRepositoryFactory } from "../../src/repositories/observationGroupSpecies.repository.js";
+import { speciesRepositoryFactory } from "../../src/repositories/species.repository.js";
 import type { ObservationGroupRepository } from "../../src/repositories/observationGroup.repository.js";
 import type { ObservationGroupGenusRepository } from "../../src/repositories/observationGroupGenus.repository.js";
 import type { TaxonRepository } from "../../src/repositories/taxon.repository.js";
@@ -20,6 +23,7 @@ function createObservationGroupGenusRepository(): ObservationGroupGenusRepositor
     getRelationships: vi.fn(),
     addRelationship: vi.fn(),
     removeRelationship: vi.fn(),
+    synchronizeRelationships: vi.fn(),
   };
 }
 
@@ -54,17 +58,20 @@ describe("ObservationGroupGenusService", () => {
       familyId: "family-1",
     });
 
-    const service = observationGroupGenusServiceFactory({
+    const service = observationGroupServiceFactory({
       observationGroupGenusRepository,
       observationGroupRepository,
       taxonRepository,
+      observationGroupFamilyRepository: observationGroupFamilyRepositoryFactory({ dataDir: "." }),
+      observationGroupSpeciesRepository: observationGroupSpeciesRepositoryFactory({ dataDir: "." }),
+      speciesRepository: speciesRepositoryFactory({ dataDir: "." }),
     });
     const relationship = {
       observationGroupId: "group-1",
       genusId: "genus-1",
     };
 
-    await expect(service.addRelationshipService(relationship)).resolves.toEqual(
+    await expect(service.addGenusRelationshipService(relationship)).resolves.toEqual(
       relationship,
     );
     expect(observationGroupGenusRepository.addRelationship).toHaveBeenCalledWith(
@@ -86,14 +93,17 @@ describe("ObservationGroupGenusService", () => {
       });
     vi.mocked(taxonRepository.getGenusById).mockResolvedValue(undefined);
 
-    const service = observationGroupGenusServiceFactory({
+    const service = observationGroupServiceFactory({
       observationGroupGenusRepository,
       observationGroupRepository,
       taxonRepository,
+      observationGroupFamilyRepository: observationGroupFamilyRepositoryFactory({ dataDir: "." }),
+      observationGroupSpeciesRepository: observationGroupSpeciesRepositoryFactory({ dataDir: "." }),
+      speciesRepository: speciesRepositoryFactory({ dataDir: "." }),
     });
 
     await expect(
-      service.addRelationshipService({
+      service.addGenusRelationshipService({
         observationGroupId: "group-1",
         genusId: "missing-genus",
       }),
