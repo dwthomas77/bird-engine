@@ -5,7 +5,7 @@ const repo = taxonRepositoryFactory({ dataDir: "../../data" });
 
 describe("taxonRepository", () => {
   it("lists all taxa and filters by rank", async () => {
-    expect((await repo.getTaxa("family")).length).toBe(18);
+    expect((await repo.getTaxa("family")).length).toBe(21);
     expect((await repo.getTaxa("species")).length).toBe(0);
     expect((await repo.getTaxa("genus")).map((t) => t.taxonId)).toContain(
       "cyanocitta",

@@ -89,6 +89,21 @@
       "taxonId": "strigidae",
       "rank": "family",
       "name": "Typical Owls"
+    },
+    {
+      "taxonId": "scolopacidae",
+      "rank": "family",
+      "name": "Sandpipers and Allies"
+    },
+    {
+      "taxonId": "charadriidae",
+      "rank": "family",
+      "name": "Plovers"
+    },
+    {
+      "taxonId": "laridae",
+      "rank": "family",
+      "name": "Gulls and Terns"
     }
   ],
   "genera": [
@@ -373,6 +388,150 @@
       "rank": "genus",
       "name": "Bubo",
       "familyId": "strigidae"
+    },
+    {
+      "taxonId": "spatula",
+      "rank": "genus",
+      "name": "Spatula",
+      "familyId": "anatidae"
+    },
+    {
+      "taxonId": "lophodytes",
+      "rank": "genus",
+      "name": "Lophodytes",
+      "familyId": "anatidae"
+    },
+    {
+      "taxonId": "aythya",
+      "rank": "genus",
+      "name": "Aythya",
+      "familyId": "anatidae"
+    },
+    {
+      "taxonId": "bucephala",
+      "rank": "genus",
+      "name": "Bucephala",
+      "familyId": "anatidae"
+    },
+    {
+      "taxonId": "oxyura",
+      "rank": "genus",
+      "name": "Oxyura",
+      "familyId": "anatidae"
+    },
+    {
+      "taxonId": "circus",
+      "rank": "genus",
+      "name": "Circus",
+      "familyId": "accipitridae"
+    },
+    {
+      "taxonId": "strix",
+      "rank": "genus",
+      "name": "Strix",
+      "familyId": "strigidae"
+    },
+    {
+      "taxonId": "megascops",
+      "rank": "genus",
+      "name": "Megascops",
+      "familyId": "strigidae"
+    },
+    {
+      "taxonId": "asio",
+      "rank": "genus",
+      "name": "Asio",
+      "familyId": "strigidae"
+    },
+    {
+      "taxonId": "spizelloides",
+      "rank": "genus",
+      "name": "Spizelloides",
+      "familyId": "passerellidae"
+    },
+    {
+      "taxonId": "loxia",
+      "rank": "genus",
+      "name": "Loxia",
+      "familyId": "fringillidae"
+    },
+    {
+      "taxonId": "pinicola",
+      "rank": "genus",
+      "name": "Pinicola",
+      "familyId": "fringillidae"
+    },
+    {
+      "taxonId": "acanthis",
+      "rank": "genus",
+      "name": "Acanthis",
+      "familyId": "fringillidae"
+    },
+    {
+      "taxonId": "euphagus",
+      "rank": "genus",
+      "name": "Euphagus",
+      "familyId": "icteridae"
+    },
+    {
+      "taxonId": "sturnella",
+      "rank": "genus",
+      "name": "Sturnella",
+      "familyId": "icteridae"
+    },
+    {
+      "taxonId": "egretta",
+      "rank": "genus",
+      "name": "Egretta",
+      "familyId": "ardeidae"
+    },
+    {
+      "taxonId": "butorides",
+      "rank": "genus",
+      "name": "Butorides",
+      "familyId": "ardeidae"
+    },
+    {
+      "taxonId": "nycticorax",
+      "rank": "genus",
+      "name": "Nycticorax",
+      "familyId": "ardeidae"
+    },
+    {
+      "taxonId": "scolopax",
+      "rank": "genus",
+      "name": "Scolopax",
+      "familyId": "scolopacidae"
+    },
+    {
+      "taxonId": "charadrius",
+      "rank": "genus",
+      "name": "Charadrius",
+      "familyId": "charadriidae"
+    },
+    {
+      "taxonId": "actitis",
+      "rank": "genus",
+      "name": "Actitis",
+      "familyId": "scolopacidae"
+    },
+    {
+      "taxonId": "tringa",
+      "rank": "genus",
+      "name": "Tringa",
+      "familyId": "scolopacidae"
+    },
+    {
+      "taxonId": "calidris",
+      "rank": "genus",
+      "name": "Calidris",
+      "familyId": "scolopacidae"
+    },
+    {
+      "taxonId": "larus",
+      "rank": "genus",
+      "name": "Larus",
+      "familyId": "laridae"
     }
   ]
 }
