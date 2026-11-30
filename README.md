@@ -101,6 +101,20 @@ http://localhost:3000/docs/json
 
 # Data Models
 
+## Taxonomy data
+
+`data/taxon.data.json` includes families and genera recorded in the eastern
+United States. The genus additions are based on the native and naturalized
+species in eBird's all-years bird lists, using the
+[2026 eBird taxonomy](https://www.birds.cornell.edu/clementschecklist/download/).
+The lists cover ME, NH, VT, MA, RI, CT, NY, NJ, PA, DE, MD, DC, VA, WV, NC,
+SC, GA, FL, AL, MS, TN, KY, OH, IN, IL, MI, WI, MN, and LA, including entire
+states that extend west of the Mississippi. They include rare or historical
+records, but exclude provisional species and escapees. For example, see the
+[New York bird list](https://ebird.org/region/US-NY/bird-list).
+Existing genus IDs are retained for compatibility, even where newer taxonomy
+has moved species to another genus. Adding a genus does not add species records.
+
 ## Observation Group Family
 
 Observation groups can be linked directly to taxonomic families through
