@@ -250,6 +250,162 @@ describe("Observation group membership", () => {
       .rejects.toBeInstanceOf(ValidationError);
   });
 
+  it("creates and updates group rules through the API and persists them separately", async () => {
+    const create = await app.inject({
+      method: "POST",
+      url: "/observation-groups",
+      payload: {
+        name: "New group",
+        families: [{ familyId: "f1" }, { familyId: "f1", excluded: false }],
+        genera: [{ genusId: "g1", excluded: true }],
+        species: [{ speciesId: "s1" }],
+      },
+    });
+    expect(create.statusCode).toBe(200);
+    const { observationGroupId } = create.json();
+    expect(create.json()).toEqual({ name: "New group", observationGroupId });
+    expect(JSON.parse(await readFile(path.join(tempDir, "observationGroups.data.json"), "utf-8")))
+      .toContainEqual({ name: "New group", observationGroupId });
+
+    const reloaded = await buildApp({ dataFilePath: tempDir });
+    try {
+      expect(await reloaded.services.observationGroup.getObservationGroupSummaryByIdService(observationGroupId))
+        .toEqual({
+          name: "New group", observationGroupId,
+          families: [{ observationGroupId, familyId: "f1", excluded: false }],
+          genera: [{ observationGroupId, genusId: "g1", excluded: true }],
+          species: [{ observationGroupId, speciesId: "s1" }],
+        });
+      expect((await reloaded.services.observationGroupMembership.getSpeciesForGroup(observationGroupId))
+        .map((item) => item.speciesId)).toEqual(["s1", "s3", "s4"]);
+    } finally {
+      await reloaded.close();
+    }
+
+    const update = await app.inject({
+      method: "PUT",
+      url: `/observation-groups/${observationGroupId}`,
+      payload: { name: "Updated", genera: [], species: [{ speciesId: "s3", excluded: true }] },
+    });
+    expect(update.statusCode).toBe(200);
+    const afterUpdate = await buildApp({ dataFilePath: tempDir });
+    try {
+      expect(await afterUpdate.services.observationGroup.getObservationGroupSummaryByIdService(observationGroupId))
+        .toEqual({
+          name: "Updated", observationGroupId,
+          families: [{ observationGroupId, familyId: "f1", excluded: false }],
+          genera: [],
+          species: [{ observationGroupId, speciesId: "s3", excluded: true }],
+        });
+    } finally {
+      await afterUpdate.close();
+    }
+  });
+
+  it("rejects invalid create and update rules before any writes", async () => {
+    const service = app.services.observationGroup;
+    await service.addFamilyRelationshipService({ observationGroupId: "group-1", familyId: "f1" });
+    for (const invalid of [
+      { families: [{ familyId: "missing" }] },
+      { genera: [{ genusId: "missing" }] },
+      { species: [{ speciesId: "missing" }] },
+    ]) {
+      const create = await app.inject({
+        method: "POST", url: "/observation-groups",
+        payload: { name: "Invalid", families: [{ familyId: "f2" }], ...invalid },
+      });
+      expect(create.statusCode).toBe(400);
+      const update = await app.inject({
+        method: "PUT", url: "/observation-groups/group-1",
+        payload: { name: "Invalid", families: [{ familyId: "f2" }], ...invalid },
+      });
+      expect(update.statusCode).toBe(400);
+    }
+    expect(await service.getObservationGroupsService()).toEqual([
+      { observationGroupId: "group-1", name: "One" },
+      { observationGroupId: "group-2", name: "Two" },
+    ]);
+    expect(await service.getFamilyRelationshipsService())
+      .toEqual([{ observationGroupId: "group-1", familyId: "f1" }]);
+    expect(await service.getGenusRelationshipsService()).toEqual([]);
+    expect(await service.getSpeciesRelationshipsService()).toEqual([]);
+  });
+
+  it("rolls back a failed creation without changing other groups", async () => {
+    const service = app.services.observationGroup;
+    await service.addFamilyRelationshipService({ observationGroupId: "group-1", familyId: "f1" });
+    vi.spyOn(app.repositories.observationGroupGenus, "synchronizeRelationships")
+      .mockRejectedValueOnce(new Error("genus write failed"));
+    await expect(service.addObservationGroupService({
+      name: "Failed",
+      families: [{ familyId: "f2" }],
+      genera: [{ genusId: "g1" }],
+    })).rejects.toThrow("genus write failed");
+    const reloaded = await buildApp({ dataFilePath: tempDir });
+    try {
+      expect(await reloaded.services.observationGroup.getObservationGroupsService()).toHaveLength(2);
+      expect(await reloaded.services.observationGroup.getFamilyRelationshipsService())
+        .toEqual([{ observationGroupId: "group-1", familyId: "f1" }]);
+      expect(await reloaded.services.observationGroup.getGenusRelationshipsService()).toEqual([]);
+    } finally {
+      await reloaded.close();
+    }
+  });
+
+  it("reports rollback failures and retains the group for recovery", async () => {
+    vi.spyOn(app.repositories.observationGroupGenus, "synchronizeRelationships")
+      .mockRejectedValueOnce(new Error("genus write failed"));
+    const synchronizeFamily = app.repositories.observationGroupFamily.synchronizeRelationships;
+    vi.spyOn(app.repositories.observationGroupFamily, "synchronizeRelationships")
+      .mockImplementationOnce(synchronizeFamily)
+      .mockRejectedValueOnce(new Error("family cleanup failed"));
+    await expect(app.services.observationGroup.addObservationGroupService({
+      name: "Needs recovery",
+      families: [{ familyId: "f1" }],
+      genera: [{ genusId: "g1" }],
+    })).rejects.toThrow(/Failed to create observation group .*genus write failed.*Rollback failed:.*family cleanup failed/);
+    const reloaded = await buildApp({ dataFilePath: tempDir });
+    try {
+      const group = (await reloaded.services.observationGroup.getObservationGroupsService())
+        .find((item) => item.name === "Needs recovery");
+      expect(group).toBeDefined();
+      expect(await reloaded.services.observationGroup.getFamilyRelationshipsService())
+        .toEqual([{ observationGroupId: group?.observationGroupId, familyId: "f1" }]);
+    } finally {
+      await reloaded.close();
+    }
+  });
+
+  it("reports a partial update failure and allows the update to be retried", async () => {
+    const service = app.services.observationGroup;
+    const update = {
+      name: "Updated",
+      families: [{ familyId: "f1" }],
+      genera: [{ genusId: "g1", excluded: true }],
+    };
+    vi.spyOn(app.repositories.observationGroupGenus, "synchronizeRelationships")
+      .mockRejectedValueOnce(new Error("genus write failed"));
+    await expect(service.updateObservationGroupService("group-1", update))
+      .rejects.toThrow("genus write failed");
+    expect(await service.getObservationGroupSummaryByIdService("group-1")).toMatchObject({
+      name: "Updated",
+      families: [{ observationGroupId: "group-1", familyId: "f1" }],
+      genera: [],
+    });
+    await service.updateObservationGroupService("group-1", update);
+    const reloaded = await buildApp({ dataFilePath: tempDir });
+    try {
+      expect(await reloaded.services.observationGroup.getObservationGroupSummaryByIdService("group-1"))
+        .toMatchObject({
+          name: "Updated",
+          families: [{ observationGroupId: "group-1", familyId: "f1" }],
+          genera: [{ observationGroupId: "group-1", genusId: "g1", excluded: true }],
+        });
+    } finally {
+      await reloaded.close();
+    }
+  });
+
   it("deletes a group's rules without touching other groups", async () => {
     const service = app.services.observationGroup;
     for (const group of ["group-1", "group-2"]) {

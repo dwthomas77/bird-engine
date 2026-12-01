@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { NotFoundError, ValidationError } from "../errors.js";
+import { InternalServerError, NotFoundError, ValidationError } from "../errors.js";
 import type { ObservationGroupRepository } from "../repositories/observationGroup.repository.js";
 import type {
   ObservationGroup,
@@ -69,10 +69,50 @@ export function observationGroupServiceFactory({
   }
 
   async function addObservationGroupService(newGroup: ObservationGroupRequest) {
-    return observationGroupRepository.addObservationGroupToRepository({
-      ...newGroup,
-      observationGroupId: randomUUID(),
-    });
+    const { families, genera, species, ...groupFields } = newGroup;
+    await validateGroupRules(newGroup);
+    const group = { ...groupFields, observationGroupId: randomUUID() };
+    const cleanup: (() => Promise<void>)[] = [];
+
+    try {
+      await observationGroupRepository.addObservationGroupToRepository(group);
+      if (families?.length) {
+        cleanup.push(() => observationGroupFamilyRepository.synchronizeRelationships(group.observationGroupId, []));
+        await observationGroupFamilyRepository.synchronizeRelationships(group.observationGroupId, families);
+      }
+      if (genera?.length) {
+        cleanup.push(() => observationGroupGenusRepository.synchronizeRelationships(group.observationGroupId, []));
+        await observationGroupGenusRepository.synchronizeRelationships(group.observationGroupId, genera);
+      }
+      if (species?.length) {
+        cleanup.push(() => observationGroupSpeciesRepository.synchronizeRelationships(group.observationGroupId, []));
+        await observationGroupSpeciesRepository.synchronizeRelationships(group.observationGroupId, species);
+      }
+      return group;
+    } catch (error) {
+      const cleanupErrors: string[] = [];
+      for (const remove of cleanup.reverse()) {
+        try {
+          await remove();
+        } catch (cleanupError) {
+          cleanupErrors.push(cleanupError instanceof Error ? cleanupError.message : String(cleanupError));
+        }
+      }
+      if (cleanupErrors.length === 0) {
+        try {
+          await observationGroupRepository.deleteObservationGroupFromRepository(group.observationGroupId);
+        } catch (cleanupError) {
+          cleanupErrors.push(cleanupError instanceof Error ? cleanupError.message : String(cleanupError));
+        }
+      }
+      if (cleanupErrors.length > 0) {
+        const cause = error instanceof Error ? error.message : String(error);
+        throw new InternalServerError(
+          `Failed to create observation group ${group.observationGroupId}: ${cause}. Rollback failed: ${cleanupErrors.join("; ")}`,
+        );
+      }
+      throw error;
+    }
   }
 
   async function getObservationGroupByIdService(observationGroupId: string) {
@@ -93,10 +133,22 @@ export function observationGroupServiceFactory({
     updatedGroup: ObservationGroupRequest,
   ) {
     await getObservationGroupByIdService(observationGroupId);
-    return observationGroupRepository.updateObservationGroupInRepository({
-      ...updatedGroup,
+    const { families, genera, species, ...groupFields } = updatedGroup;
+    await validateGroupRules(updatedGroup);
+    const group = await observationGroupRepository.updateObservationGroupInRepository({
+      ...groupFields,
       observationGroupId,
     });
+    if (families !== undefined) {
+      await observationGroupFamilyRepository.synchronizeRelationships(observationGroupId, families);
+    }
+    if (genera !== undefined) {
+      await observationGroupGenusRepository.synchronizeRelationships(observationGroupId, genera);
+    }
+    if (species !== undefined) {
+      await observationGroupSpeciesRepository.synchronizeRelationships(observationGroupId, species);
+    }
+    return group;
   }
 
   async function removeObservationGroupService(observationGroupId: string) {
@@ -140,6 +192,12 @@ export function observationGroupServiceFactory({
         speciesId: `Species not found for ID: ${speciesId}`,
       });
     }
+  }
+
+  async function validateGroupRules(group: ObservationGroupRequest) {
+    for (const rule of group.families ?? []) await validateFamily(rule.familyId);
+    for (const rule of group.genera ?? []) await validateGenus(rule.genusId);
+    for (const rule of group.species ?? []) await validateSpecies(rule.speciesId);
   }
 
   async function addFamilyRelationshipService(relationship: ObservationGroupFamily) {

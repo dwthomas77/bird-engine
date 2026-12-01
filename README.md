@@ -142,6 +142,22 @@ IDs (inclusive rules) or objects containing the appropriate ID and optional
 `excluded` boolean. Duplicate IDs use the last supplied rule; an empty list
 clears that type of rule. Other groups are unaffected.
 
+`POST /observation-groups` accepts optional `families`, `genera`, and `species`
+arrays of rule objects. Referenced IDs are validated before writing, and rules
+are stored separately from the group. Duplicate IDs use the last rule.
+`PUT /observation-groups/{observationGroupId}` replaces each supplied rule
+array; an empty array clears that type, while an omitted array leaves it
+unchanged. Both endpoints return the basic group; use the summary endpoint to
+read its rules.
+
+Creation attempts to roll back the group and any attempted rule writes if a
+write fails. If rollback fails, the error includes the group ID and cleanup
+errors; the group is retained when rule cleanup fails so it can be recovered.
+JSON files cannot guarantee atomic writes across repositories, including
+rollback. Updates also span multiple writes and may be partially applied if a
+write fails; the error is reported and the update can be retried. Concurrent
+writes are not transactionally isolated.
+
 Deleting a group clears its relationship rules before deleting the group. JSON
 files do not support transactions across these writes: if cleanup fails, the
 group remains, but some rules may already have been removed. The error is

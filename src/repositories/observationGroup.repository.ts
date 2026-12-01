@@ -59,8 +59,7 @@ export function observationGroupRepositoryFactory({
   ): Promise<ObservationGroup> {
     try {
       const groups = await read();
-      groups.push(group);
-      await write(groups);
+      await write([...groups, group]);
       return group;
     } catch (error) {
       throw new InternalServerError(
@@ -95,8 +94,9 @@ export function observationGroupRepositoryFactory({
         throw new Error(
           `Observation group ${group.observationGroupId} not found`,
         );
-      groups[index] = group;
-      await write(groups);
+      const updatedGroups = [...groups];
+      updatedGroups[index] = group;
+      await write(updatedGroups);
       return group;
     } catch (error) {
       throw new InternalServerError(
