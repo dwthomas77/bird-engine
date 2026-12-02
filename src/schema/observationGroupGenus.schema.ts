@@ -14,6 +14,19 @@ const ObservationGroupGenusSchema = {
   additionalProperties: false,
 } as const;
 
+const ObservationGroupGenusResponseSchema = {
+  $id: schemaId("observationGroup/genus/response"),
+  title: "Observation Group - Genus Response",
+  description: "A response representing a relationship between an Observation Group and a Genus",
+  type: "object",
+  properties: {
+    genusId: { type: "string" },
+    excluded: { type: "boolean" },
+  },
+  required: ["genusId"],
+  additionalProperties: false,
+} as const;
+
 const ObservationGroupGenusRequestSchema = {
   $id: schemaId("observationGroup/genus/request"),
   title: "Observation Group - Genus Request",
@@ -27,4 +40,4 @@ const ObservationGroupGenusRequestSchema = {
   additionalProperties: false,
 } as const;
 
-export { ObservationGroupGenusSchema, ObservationGroupGenusRequestSchema };
+export { ObservationGroupGenusSchema, ObservationGroupGenusRequestSchema, ObservationGroupGenusResponseSchema };

@@ -7,9 +7,9 @@ import { UserSchema, UserRequestSchema } from './schema/user.schema.js';
 import { ObservationSchema, ObservationRequestSchema } from './schema/observation.schema.js';
 import { JournalSchema, JournalRequestSchema, JournalSummarySchema } from './schema/journal.schema.js';
 import { ObservationGroupSchema, ObservationGroupRequestSchema, ObservationGroupSummarySchema } from './schema/observationGroup.schema.js';
-import { ObservationGroupFamilySchema, ObservationGroupFamilyRequestSchema } from './schema/observationGroupFamily.schema.js';
-import { ObservationGroupGenusSchema, ObservationGroupGenusRequestSchema } from './schema/observationGroupGenus.schema.js';
-import { ObservationGroupSpeciesSchema, ObservationGroupSpeciesRequestSchema } from './schema/observationGroupSpecies.schema.js';
+import { ObservationGroupFamilySchema, ObservationGroupFamilyRequestSchema, ObservationGroupFamilyResponseSchema } from './schema/observationGroupFamily.schema.js';
+import { ObservationGroupGenusSchema, ObservationGroupGenusRequestSchema, ObservationGroupGenusResponseSchema } from './schema/observationGroupGenus.schema.js';
+import { ObservationGroupSpeciesSchema, ObservationGroupSpeciesRequestSchema, ObservationGroupSpeciesResponseSchema } from './schema/observationGroupSpecies.schema.js';
 import { LocationSchema } from './schema/location.schema.js';
 import ServerErrorResponseSchema from './schema/server.errorResponse.schema.js';
 
@@ -33,8 +33,17 @@ export type ObservationRequest = FromSchema<
   { references: [typeof LocationSchema, typeof BirdSchema] }
 >;
 export type ObservationGroup = FromSchema<typeof ObservationGroupSchema>;
-export type ObservationGroupRequest = FromSchema<typeof ObservationGroupRequestSchema>;
-export type ObservationGroupSummary = FromSchema<typeof ObservationGroupSummarySchema>;
+export type ObservationGroupRequest = FromSchema<
+  typeof ObservationGroupRequestSchema,
+  { references: [typeof ObservationGroupFamilyRequestSchema, typeof ObservationGroupGenusRequestSchema, typeof ObservationGroupSpeciesRequestSchema] }
+>;
+export type ObservationGroupFamilyResponse = FromSchema<typeof ObservationGroupFamilyResponseSchema>;
+export type ObservationGroupGenusResponse = FromSchema<typeof ObservationGroupGenusResponseSchema>;
+export type ObservationGroupSpeciesResponse = FromSchema<typeof ObservationGroupSpeciesResponseSchema>;
+export type ObservationGroupSummary = FromSchema<
+  typeof ObservationGroupSummarySchema,
+  { references: [typeof ObservationGroupFamilyResponseSchema, typeof ObservationGroupGenusResponseSchema, typeof ObservationGroupSpeciesResponseSchema] }
+>;
 export type ObservationGroupFamily = FromSchema<typeof ObservationGroupFamilySchema>;
 export type ObservationGroupFamilyRequest = FromSchema<typeof ObservationGroupFamilyRequestSchema>;
 export type ObservationGroupGenus = FromSchema<typeof ObservationGroupGenusSchema>;

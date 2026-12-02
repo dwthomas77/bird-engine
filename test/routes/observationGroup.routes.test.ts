@@ -130,6 +130,24 @@ describe("ObservationGroup routes", () => {
     expect(response.statusCode).toBe(400);
   });
 
+  it("validates each nested relationship request", async () => {
+    for (const [field, idField] of [
+      ["families", "familyId"],
+      ["genera", "genusId"],
+      ["species", "speciesId"],
+    ]) {
+      for (const rule of [{}, { [idField]: "id", excluded: {} }]) {
+        const response = await app.inject({
+          method: "POST",
+          url: "/observation-groups",
+          payload: { name: "Group", [field]: [rule] },
+        });
+        expect(response.statusCode).toBe(400);
+        expect(response.json()).toMatchObject({ error: "Bad Request" });
+      }
+    }
+  });
+
   it("returns not found for an unknown group", async () => {
     const response = await app.inject({
       method: "GET",

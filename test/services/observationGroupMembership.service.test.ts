@@ -6,9 +6,6 @@ import { buildApp } from "../../src/app.js";
 import { NotFoundError, ValidationError } from "../../src/errors.js";
 import { observationGroupFamilyRepositoryFactory } from "../../src/repositories/observationGroupFamily.repository.js";
 import { schemaRef } from "../../src/schema/ids.js";
-import { ObservationGroupFamilyRequestSchema } from "../../src/schema/observationGroupFamily.schema.js";
-import { ObservationGroupGenusRequestSchema } from "../../src/schema/observationGroupGenus.schema.js";
-import { ObservationGroupSpeciesRequestSchema } from "../../src/schema/observationGroupSpecies.schema.js";
 
 describe("Observation group membership", () => {
   let tempDir: string;
@@ -48,9 +45,6 @@ describe("Observation group membership", () => {
       ),
     ]);
     app = await buildApp({ dataFilePath: tempDir });
-    app.addSchema(ObservationGroupFamilyRequestSchema);
-    app.addSchema(ObservationGroupGenusRequestSchema);
-    app.addSchema(ObservationGroupSpeciesRequestSchema);
     for (const kind of ["family", "genus", "species"]) {
       app.post(`/test-${kind}`, {
         schema: { body: { $ref: schemaRef(`observationGroup/${kind}`) } },

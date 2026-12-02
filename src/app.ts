@@ -18,9 +18,9 @@ import {
   ObservationGroupRequestSchema,
   ObservationGroupSummarySchema,
 } from "./schema/observationGroup.schema.js";
-import { ObservationGroupFamilySchema } from "./schema/observationGroupFamily.schema.js";
-import { ObservationGroupGenusSchema } from "./schema/observationGroupGenus.schema.js";
-import { ObservationGroupSpeciesSchema } from "./schema/observationGroupSpecies.schema.js";
+import { ObservationGroupFamilySchema, ObservationGroupFamilyRequestSchema, ObservationGroupFamilyResponseSchema } from "./schema/observationGroupFamily.schema.js";
+import { ObservationGroupGenusSchema, ObservationGroupGenusRequestSchema, ObservationGroupGenusResponseSchema } from "./schema/observationGroupGenus.schema.js";
+import { ObservationGroupSpeciesSchema, ObservationGroupSpeciesRequestSchema, ObservationGroupSpeciesResponseSchema } from "./schema/observationGroupSpecies.schema.js";
 import {
   observationGroupRepositoryFactory,
   ObservationGroupRepository,
@@ -183,8 +183,14 @@ export async function buildApp(options: appOptions = {}) {
   app.addSchema(ObservationGroupRequestSchema);
   app.addSchema(ObservationGroupSummarySchema);
   app.addSchema(ObservationGroupFamilySchema);
+  app.addSchema(ObservationGroupFamilyRequestSchema);
   app.addSchema(ObservationGroupGenusSchema);
+  app.addSchema(ObservationGroupGenusRequestSchema);
   app.addSchema(ObservationGroupSpeciesSchema);
+  app.addSchema(ObservationGroupSpeciesRequestSchema);
+  app.addSchema(ObservationGroupFamilyResponseSchema);
+  app.addSchema(ObservationGroupGenusResponseSchema);
+  app.addSchema(ObservationGroupSpeciesResponseSchema);
 
   app.register(swagger, {
     openapi: {

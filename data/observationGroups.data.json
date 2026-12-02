@@ -1,7 +1,17 @@
 [
   {
-    "name": "test group",
+    "name": "Ducks Group",
     "parentId": "",
-    "observationGroupId": "9b269c59-417d-4d24-9db5-d28c244af861"
+    "observationGroupId": "24821775-be0b-4014-a432-fe19da6a8d48"
+  },
+  {
+    "name": "Test Group A",
+    "parentId": "",
+    "observationGroupId": "7f6a2a5a-60de-45a2-90b1-42027938d0ce"
+  },
+  {
+    "name": "Test C",
+    "parentId": "",
+    "observationGroupId": "8a496833-8c43-466c-a589-5baa2105423d"
   }
 ]

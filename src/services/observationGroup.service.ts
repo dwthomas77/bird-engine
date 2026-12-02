@@ -11,6 +11,9 @@ import type {
   ObservationGroupFamilyRequest,
   ObservationGroupGenusRequest,
   ObservationGroupSpeciesRequest,
+  ObservationGroupFamilyResponse,
+  ObservationGroupGenusResponse,
+  ObservationGroupSpeciesResponse,
 } from "../types.js";
 import type { ObservationGroupFamilyRepository } from "../repositories/observationGroupFamily.repository.js";
 import type { ObservationGroupGenusRepository } from "../repositories/observationGroupGenus.repository.js";
@@ -257,15 +260,24 @@ export function observationGroupServiceFactory({
     genera: ObservationGroupGenus[],
     species: ObservationGroupSpecies[],
   ): Promise<ObservationGroupSummary> {
-    const filteredFamilies = families.filter(
+    const filteredFamilies: ObservationGroupFamilyResponse[] = families.filter(
       (rel) => rel.observationGroupId === group.observationGroupId,
-    );
-    const filteredGenera = genera.filter(
+    ).map((rel) => ({
+      familyId: rel.familyId,
+      excluded: rel.excluded,
+    }));
+    const filteredGenera: ObservationGroupGenusResponse[] = genera.filter(
       (rel) => rel.observationGroupId === group.observationGroupId,
-    );
-    const filteredSpecies = species.filter(
+    ).map((rel) => ({
+      genusId: rel.genusId,
+      excluded: rel.excluded,
+    }));
+    const filteredSpecies: ObservationGroupSpeciesResponse[] = species.filter(
       (rel) => rel.observationGroupId === group.observationGroupId,
-    );
+    ).map((rel) => ({
+      speciesId: rel.speciesId,
+      excluded: rel.excluded,
+    }));
 
     return {
       ...group,

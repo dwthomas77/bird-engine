@@ -1,4 +1,4 @@
-import { schemaId } from "./ids.js";
+import { schemaId, schemaRef } from "./ids.js";
 const requiredFields = ["name"] as const;
 
 const baseObservationGroupProperties = {
@@ -33,39 +33,15 @@ const ObservationGroupRequestSchema = {
     ...baseObservationGroupProperties,
     families: {
       type: "array",
-      items: {
-        type: "object",
-        properties: {
-          familyId: { type: "string" },
-          excluded: { type: "boolean" },
-        },
-        required: ["familyId"],
-        additionalProperties: false,
-      },
+      items: { $ref: schemaRef("observationGroup/family/request") },
     },
     genera: {
       type: "array",
-      items: {
-        type: "object",
-        properties: {
-          genusId: { type: "string" },
-          excluded: { type: "boolean" },
-        },
-        required: ["genusId"],
-        additionalProperties: false,
-      },
+      items: { $ref: schemaRef("observationGroup/genus/request") },
     },
     species: {
       type: "array",
-      items: {
-        type: "object",
-        properties: {
-          speciesId: { type: "string" },
-          excluded: { type: "boolean" },
-        },
-        required: ["speciesId"],
-        additionalProperties: false,
-      },
+      items: { $ref: schemaRef("observationGroup/species/request") },
     },
   },
   required: [...requiredFields],
@@ -81,62 +57,17 @@ const ObservationGroupSummarySchema = {
       type: "string",
     },
     ...baseObservationGroupProperties,
-families: {
-  type: "array",
-  items: {
-    type: "object",
-    properties: {
-      observationGroupId: {
-        type: "string",
-      },
-      familyId: {
-        type: "string",
-      },
-      excluded: {
-        type: "boolean",
-      },
+    families: {
+      type: "array",
+      items: { $ref: schemaRef("observationGroup/family/response") },
     },
-    required: ["observationGroupId", "familyId"],
-    additionalProperties: false,
-  },
-},
     genera: {
       type: "array",
-      items: {
-        type: "object",
-        properties: {
-          observationGroupId: {
-            type: "string",
-          },
-          genusId: {
-            type: "string",
-          },
-          excluded: {
-            type: "boolean",
-          },
-        },
-        required: ["observationGroupId", "genusId"],
-        additionalProperties: false,
-      },
+      items: { $ref: schemaRef("observationGroup/genus/response") },
     },
     species: {
       type: "array",
-      items: {
-        type: "object",
-        properties: {
-          observationGroupId: {
-            type: "string",
-          },
-          speciesId: {
-            type: "string",
-          },
-          excluded: {
-            type: "boolean",
-          },
-        },
-        required: ["observationGroupId", "speciesId"],
-        additionalProperties: false,
-      },
+      items: { $ref: schemaRef("observationGroup/species/response") },
     },
   },
   required: [...requiredFields, "observationGroupId", "families", "genera", "species"],
